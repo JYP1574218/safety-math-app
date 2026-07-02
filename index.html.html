@@ -1,0 +1,1007 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>세이프메시 — 작업자 앱 (탭 통합)</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800;900&family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap');
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  :root {
+    --bg: #f7f8fa; --surface: #ffffff; --surface-2: #f1f3f6;
+    --line: #e8eaee; --line-2: #dfe2e7;
+    --orange: #ff6a1f; --orange-deep: #ff4d00; --orange-soft: #fff1ec;
+    --green: #16a34a; --green-soft: #e8f8ee;
+    --blue: #2563eb; --blue-soft: #e8f0fe;
+    --red: #ff1f1f; --red-soft: #ffe9e9;
+    --amber: #f59e0b; --amber-soft: #fef5e3;
+    --text: #15171c; --text-dim: #6b7280; --text-dimmer: #9ca3af;
+    --fp-paper: #fcfbf7; --fp-wall: #2b2b2e; --fp-room: #f3f1ea; --fp-corridor: #e4f0f4;
+  }
+  body { background: #e8eaed; font-family: 'IBM Plex Sans KR', sans-serif; padding: 40px 20px 80px; -webkit-font-smoothing: antialiased; color: #1a1a1a; }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; } }
+
+  .page-head { max-width: 900px; margin: 0 auto 24px; text-align: center; }
+  .page-head h1 { font-family: 'Archivo', sans-serif; font-size: 1.7rem; font-weight: 800; margin-bottom: 8px; letter-spacing: -0.02em; }
+  .page-head p { color: #666; font-size: 0.95rem; line-height: 1.6; }
+  .page-head .hl { color: var(--orange-deep); font-weight: 700; }
+
+  .stage { display: flex; justify-content: center; }
+  .phone { width: 348px; height: 752px; border-radius: 46px; position: relative; background: #000; box-shadow: 0 24px 60px rgba(0,0,0,0.28), 0 0 0 11px #1a1a1d, 0 0 0 12px #36363a; overflow: hidden; }
+  .notch { position: absolute; top: 0; left: 50%; transform: translateX(-50%); width: 130px; height: 27px; background: #1a1a1d; border-radius: 0 0 18px 18px; z-index: 100; }
+  .screen { position: absolute; inset: 0; background: var(--bg); overflow: hidden; display: flex; flex-direction: column; }
+  .statusbar { height: 44px; flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; padding: 6px 24px 0; color: var(--text); font-size: 0.74rem; font-weight: 600; z-index: 60; }
+  .statusbar .icons { letter-spacing: 1.5px; font-size: 0.66rem; }
+
+  /* tab content area */
+  .tab-area { flex: 1; position: relative; overflow: hidden; }
+  .tab-page { position: absolute; inset: 0; display: none; flex-direction: column; }
+  .tab-page.active { display: flex; }
+  .scroll { flex: 1; overflow-y: auto; padding: 6px 18px 0; }
+  .scroll::-webkit-scrollbar { width: 0; }
+
+  /* ===== HOME ===== */
+  .head-row { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px; }
+  .greet .hi { font-size: 0.76rem; color: var(--text-dim); margin-bottom: 3px; }
+  .greet .name { font-size: 1.12rem; font-weight: 700; color: var(--text); }
+  .greet .name .role { font-size: 0.7rem; font-weight: 500; color: var(--text-dimmer); margin-left: 6px; }
+  .gear { width: 38px; height: 38px; border-radius: 50%; background: var(--surface); border: 1px solid var(--line); display: flex; align-items: center; justify-content: center; font-size: 1.05rem; cursor: pointer; box-shadow: 0 1px 3px rgba(0,0,0,0.04); flex-shrink: 0; }
+  .gear:active { background: var(--surface-2); }
+
+  .conn-row { display: flex; gap: 8px; margin-bottom: 14px; }
+  .conn-pill { flex: 1; display: flex; align-items: center; gap: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 11px 13px; box-shadow: 0 1px 3px rgba(0,0,0,0.03); }
+  .conn-pill .cp-ic { font-size: 1rem; }
+  .conn-pill .cp-label { font-size: 0.62rem; color: var(--text-dim); }
+  .conn-pill .cp-state { font-size: 0.78rem; font-weight: 700; color: var(--green); display: flex; align-items: center; gap: 5px; }
+  .conn-pill .cp-state .d { width: 6px; height: 6px; border-radius: 50%; background: var(--green); }
+
+  .status-hero { background: linear-gradient(150deg, #18b257 0%, #15914a 100%); border-radius: 20px; padding: 18px 20px; margin-bottom: 14px; position: relative; overflow: hidden; color: #fff; box-shadow: 0 8px 20px rgba(22,163,74,0.18); }
+  .status-hero::after { content: ''; position: absolute; right: -30px; top: -30px; width: 120px; height: 120px; border-radius: 50%; background: rgba(255,255,255,0.1); }
+  .status-hero .sh-top { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; position: relative; z-index: 2; }
+  .status-hero .sh-shield { width: 28px; height: 28px; border-radius: 8px; background: rgba(255,255,255,0.22); display: flex; align-items: center; justify-content: center; font-size: 0.95rem; }
+  .status-hero .sh-label { font-size: 0.72rem; opacity: 0.92; font-weight: 500; }
+  .status-hero .sh-status { font-family: 'Archivo', sans-serif; font-size: 1.5rem; font-weight: 800; line-height: 1.05; position: relative; z-index: 2; }
+  .status-hero .sh-sub { font-size: 0.74rem; opacity: 0.9; margin-top: 5px; position: relative; z-index: 2; }
+
+  .mini-loc { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; margin-bottom: 12px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.03); cursor: pointer; }
+  .mini-loc .ml-header { padding: 12px 16px 10px; display: flex; align-items: center; gap: 12px; }
+  .mini-loc .ml-ic { width: 38px; height: 38px; border-radius: 10px; background: var(--orange-soft); display: flex; align-items: center; justify-content: center; font-size: 1rem; flex-shrink: 0; }
+  .mini-loc .ml-body { flex: 1; }
+  .mini-loc .ml-zone { font-size: 0.95rem; font-weight: 700; color: var(--text); }
+  .mini-loc .ml-sub { font-size: 0.68rem; color: var(--text-dim); }
+  .mini-loc .ml-tag { font-family: 'IBM Plex Mono'; font-size: 0.56rem; background: var(--orange-soft); color: var(--orange-deep); padding: 3px 7px; border-radius: 4px; flex-shrink: 0; }
+  /* 미니 지도 */
+  .mini-map { height: 130px; position: relative; border-top: 1px solid var(--line); overflow: hidden; background: var(--fp-paper); }
+  .mini-map svg { display: block; width: 100%; height: 100%; }
+  .mini-map .mm-live { position: absolute; top: 8px; right: 10px; font-family: 'IBM Plex Mono'; font-size: 0.54rem; color: var(--green); background: rgba(255,255,255,0.85); padding: 2px 7px; border-radius: 100px; display: flex; align-items: center; gap: 4px; }
+  .mini-map .mm-live .d { width: 5px; height: 5px; border-radius: 50%; background: var(--green); animation: mmPing 1.8s infinite; }
+  @keyframes mmPing { 0% { box-shadow: 0 0 0 0 rgba(22,163,74,0.4); } 70% { box-shadow: 0 0 0 5px rgba(22,163,74,0); } 100% { box-shadow: 0 0 0 0 rgba(22,163,74,0); } }
+  .mini-map .mm-expand { position: absolute; bottom: 8px; right: 10px; font-size: 0.6rem; color: var(--text-dim); background: rgba(255,255,255,0.9); padding: 4px 9px; border-radius: 100px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+
+  .mini-peers { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; margin-bottom: 12px; display: flex; align-items: center; gap: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.03); }
+  .mini-peers .mp-ic { width: 38px; height: 38px; border-radius: 10px; background: var(--blue-soft); display: flex; align-items: center; justify-content: center; font-size: 1rem; }
+  .mini-peers .mp-body { flex: 1; }
+  .mini-peers .mp-n { font-size: 0.95rem; font-weight: 700; color: var(--text); }
+  .mini-peers .mp-n b { font-family: 'Archivo'; }
+  .mini-peers .mp-sub { font-size: 0.68rem; color: var(--text-dim); }
+  .mini-peers .mp-avas { display: flex; }
+  .mini-peers .mp-avas .av { width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--surface); margin-left: -8px; display: flex; align-items: center; justify-content: center; font-size: 0.58rem; font-weight: 700; color: #fff; }
+  .mini-peers .mp-avas .av:first-child { margin-left: 0; }
+
+  /* SOS fixed bar (홈 하단 고정, 스크롤 X) */
+  .sos-fixed { flex-shrink: 0; padding: 12px 18px 14px; background: linear-gradient(0deg, var(--bg) 70%, transparent); }
+  .sos-btn { width: 100%; background: var(--red); border: none; border-radius: 18px; padding: 0; height: 72px; position: relative; overflow: hidden; cursor: pointer; box-shadow: 0 6px 20px rgba(255,31,31,0.35); display: flex; align-items: center; justify-content: center; gap: 12px; }
+  .sos-btn .sos-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; background: rgba(255,255,255,0.28); transform: scaleX(0); transform-origin: left; }
+  .sos-btn.holding .sos-fill { transition: transform 1.5s linear; transform: scaleX(1); }
+  .sos-btn .sos-label { position: relative; z-index: 2; display: flex; align-items: center; gap: 12px; color: #fff; }
+  .sos-btn .sos-ic { font-family: 'Archivo'; font-weight: 900; font-size: 1.5rem; }
+  .sos-btn .sos-txt { text-align: left; line-height: 1.2; }
+  .sos-btn .sos-t1 { font-family: 'Archivo'; font-weight: 800; font-size: 1.1rem; }
+  .sos-btn .sos-t2 { font-size: 0.66rem; opacity: 0.9; font-weight: 500; }
+  .sos-hint-pct { position: absolute; right: 16px; top: 50%; transform: translateY(-50%); z-index: 2; font-family: 'IBM Plex Mono'; font-size: 0.7rem; font-weight: 700; color: rgba(255,255,255,0.85); }
+
+  /* ===== LOCATION TAB ===== */
+  .loc-topbar { flex-shrink: 0; padding: 6px 18px 10px; }
+  .loc-topbar h2 { font-family: 'Archivo'; font-size: 1.3rem; font-weight: 800; }
+  .loc-topbar .lt-sub { font-size: 0.74rem; color: var(--text-dim); margin-top: 2px; }
+  .loc-map-vp { flex: 1; position: relative; overflow: hidden; background: var(--fp-paper); margin: 0; touch-action: none; }
+  .loc-canvas { position: absolute; top: 0; left: 0; width: 900px; height: 900px; transform-origin: 0 0; cursor: grab; }
+  .loc-canvas:active { cursor: grabbing; }
+  .loc-canvas svg { display: block; width: 900px; height: 900px; }
+  /* zoom controls */
+  .zoom-ctrl { position: absolute; right: 14px; bottom: 100px; z-index: 20; display: flex; flex-direction: column; gap: 1px; border-radius: 12px; overflow: hidden; box-shadow: 0 3px 10px rgba(0,0,0,0.15); }
+  .zoom-ctrl button { width: 44px; height: 44px; background: #fff; border: none; font-size: 1.4rem; font-weight: 600; color: var(--text); cursor: pointer; display: flex; align-items: center; justify-content: center; }
+  .zoom-ctrl button:active { background: var(--surface-2); }
+  .zoom-ctrl button:first-child { border-bottom: 1px solid var(--line); }
+  .loc-recenter { position: absolute; right: 14px; bottom: 200px; z-index: 20; width: 44px; height: 44px; border-radius: 50%; background: #fff; border: none; font-size: 1.2rem; cursor: pointer; box-shadow: 0 3px 10px rgba(0,0,0,0.15); display: flex; align-items: center; justify-content: center; }
+  /* legend */
+  .loc-legend { position: absolute; left: 14px; bottom: 100px; z-index: 20; background: rgba(255,255,255,0.94); border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px; display: flex; flex-direction: column; gap: 6px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+  .loc-legend .ll-item { display: flex; align-items: center; gap: 7px; font-size: 0.62rem; color: var(--text-dim); font-weight: 500; }
+  .loc-legend .ll-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .loc-hint { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); z-index: 20; background: rgba(21,23,28,0.8); color: #fff; font-size: 0.66rem; padding: 6px 12px; border-radius: 100px; white-space: nowrap; backdrop-filter: blur(4px); }
+
+  /* ===== PEERS TAB ===== */
+  .peers-topbar { flex-shrink: 0; padding: 6px 18px 10px; }
+  .peers-topbar h2 { font-family: 'Archivo'; font-size: 1.3rem; font-weight: 800; }
+  .peers-topbar .pt-sub { font-size: 0.74rem; color: var(--text-dim); margin-top: 2px; }
+  .peers-list { flex: 1; overflow-y: auto; padding: 4px 18px 18px; }
+  .peers-list::-webkit-scrollbar { width: 0; }
+  .peer-card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 13px 15px; margin-bottom: 10px; display: flex; align-items: center; gap: 13px; box-shadow: 0 1px 3px rgba(0,0,0,0.03); }
+  .peer-card .pc-ava { width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 700; font-size: 0.9rem; flex-shrink: 0; position: relative; }
+  .peer-card .pc-ava .cert-badge { position: absolute; bottom: -2px; right: -2px; width: 18px; height: 18px; border-radius: 50%; background: #fff; display: flex; align-items: center; justify-content: center; font-size: 0.6rem; border: 1.5px solid var(--surface); }
+  .peer-card .pc-body { flex: 1; }
+  .peer-card .pc-name { font-size: 0.92rem; font-weight: 700; color: var(--text); }
+  .peer-card .pc-role { font-size: 0.68rem; color: var(--text-dim); margin-top: 2px; }
+  .peer-card .pc-right { text-align: right; flex-shrink: 0; }
+  .peer-card .pc-dist { font-family: 'Archivo'; font-size: 1.15rem; font-weight: 800; color: var(--orange-deep); line-height: 1; }
+  .peer-card .pc-dist small { font-size: 0.66rem; color: var(--text-dim); font-weight: 700; }
+  .peer-card .pc-bar { width: 54px; height: 4px; background: var(--surface-2); border-radius: 2px; margin-top: 6px; overflow: hidden; }
+  .peer-card .pc-bar .fill { height: 100%; background: var(--orange-deep); border-radius: 2px; }
+  .peers-divider { font-size: 0.66rem; color: var(--text-dimmer); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; margin: 14px 2px 8px; }
+
+  /* ===== SETTINGS ===== */
+  .set-body { flex: 1; overflow-y: auto; padding: 8px 18px 18px; }
+  .set-body::-webkit-scrollbar { width: 0; }
+  .set-back { display: flex; align-items: center; gap: 8px; padding: 6px 0 14px; font-size: 0.92rem; font-weight: 600; color: var(--text); cursor: pointer; }
+  .set-title { font-family: 'Archivo'; font-size: 1.4rem; font-weight: 800; margin-bottom: 18px; }
+  .set-profile { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px; display: flex; align-items: center; gap: 14px; margin-bottom: 18px; box-shadow: 0 1px 3px rgba(0,0,0,0.03); }
+  .set-profile .sp-ava { width: 52px; height: 52px; border-radius: 50%; background: linear-gradient(135deg, var(--orange), var(--orange-deep)); display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 700; font-size: 1.1rem; }
+  .set-profile .sp-body { flex: 1; }
+  .set-profile .sp-name { font-size: 1rem; font-weight: 700; }
+  .set-profile .sp-role { font-size: 0.74rem; color: var(--text-dim); margin-top: 1px; }
+  .set-profile .sp-edit { font-size: 0.7rem; color: var(--orange-deep); font-weight: 600; }
+  .set-group { margin-bottom: 18px; }
+  .set-group-label { font-size: 0.68rem; color: var(--text-dimmer); font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; margin: 0 4px 8px; }
+  .set-list { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.03); }
+  .set-row { display: flex; align-items: center; gap: 13px; padding: 14px 16px; border-bottom: 1px solid var(--line); cursor: pointer; }
+  .set-row:last-child { border-bottom: none; }
+  .set-row:active { background: var(--surface-2); }
+  .set-row .sr-ic { width: 32px; height: 32px; border-radius: 9px; display: flex; align-items: center; justify-content: center; font-size: 0.95rem; flex-shrink: 0; }
+  .set-row .sr-ic.b { background: var(--blue-soft); } .set-row .sr-ic.g { background: var(--green-soft); } .set-row .sr-ic.a { background: var(--amber-soft); } .set-row .sr-ic.o { background: var(--orange-soft); } .set-row .sr-ic.gray { background: var(--surface-2); }
+  .set-row .sr-txt { flex: 1; font-size: 0.88rem; font-weight: 500; color: var(--text); }
+  .set-row .sr-val { font-size: 0.78rem; color: var(--text-dim); }
+  .set-row .sr-chev { color: var(--text-dimmer); font-size: 1rem; }
+  .set-version { text-align: center; font-size: 0.7rem; color: var(--text-dimmer); margin-top: 6px; }
+
+  /* ===== SETTINGS DETAIL ===== */
+  .set-title .sub { display: block; font-family: 'IBM Plex Sans KR'; font-size: 0.74rem; font-weight: 500; color: var(--text-dim); margin-top: 4px; }
+  .set-row .sr-txt small { display: block; font-size: 0.66rem; color: var(--text-dim); font-weight: 400; margin-top: 2px; }
+  .toggle { width: 46px; height: 27px; border-radius: 100px; background: #d5d9df; position: relative; flex-shrink: 0; cursor: pointer; transition: background 0.18s; }
+  .toggle::after { content: ''; position: absolute; top: 3px; left: 3px; width: 21px; height: 21px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.2); transition: left 0.18s; }
+  .toggle.on { background: var(--green); }
+  .toggle.on::after { left: 22px; }
+  .toggle.on.orange { background: var(--orange-deep); }
+  .radio-row .rr-check { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--line-2); flex-shrink: 0; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 0.7rem; font-weight: 800; }
+  .radio-row.selected .rr-check { background: var(--orange-deep); border-color: var(--orange-deep); }
+  .radio-row.selected .rr-check::after { content: '✓'; }
+  .radio-row.selected .sr-txt { font-weight: 700; }
+  .info-card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.03); margin-bottom: 14px; }
+  .info-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 13px 16px; border-bottom: 1px solid var(--line); }
+  .info-row:last-child { border-bottom: none; }
+  .info-row .ir-k { font-size: 0.78rem; color: var(--text-dim); flex-shrink: 0; }
+  .info-row .ir-v { font-size: 0.86rem; font-weight: 600; color: var(--text); text-align: right; }
+  .info-row .ir-v.mono { font-family: 'IBM Plex Mono'; font-size: 0.78rem; }
+  .info-note { font-size: 0.68rem; color: var(--text-dim); line-height: 1.6; padding: 2px 4px 0; margin-bottom: 16px; }
+  .info-note b { color: var(--text); }
+  .badge { display: inline-block; font-size: 0.62rem; font-weight: 700; padding: 3px 8px; border-radius: 100px; }
+  .badge.g { background: var(--green-soft); color: var(--green); }
+  .badge.a { background: var(--amber-soft); color: #b45309; }
+  .cert-card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; margin-bottom: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.03); }
+  .cert-card .cc-top { display: flex; align-items: center; gap: 11px; margin-bottom: 8px; }
+  .cert-card .cc-ic { width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1rem; flex-shrink: 0; }
+  .cert-card .cc-name { flex: 1; font-size: 0.9rem; font-weight: 700; }
+  .cert-card .cc-meta { display: flex; justify-content: space-between; font-size: 0.68rem; color: var(--text-dim); padding-left: 47px; }
+  .cert-role-note { background: var(--blue-soft); border-radius: 12px; padding: 12px 14px; font-size: 0.72rem; color: #1e40af; line-height: 1.6; margin-bottom: 16px; }
+  .dev-hero { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 20px 16px; text-align: center; margin-bottom: 14px; box-shadow: 0 1px 3px rgba(0,0,0,0.03); }
+  .dev-hero .dh-ic { width: 64px; height: 64px; border-radius: 18px; background: var(--green-soft); display: flex; align-items: center; justify-content: center; font-size: 1.9rem; margin: 0 auto 10px; }
+  .dev-hero .dh-name { font-size: 1rem; font-weight: 700; }
+  .dev-hero .dh-state { font-size: 0.74rem; color: var(--green); font-weight: 700; margin-top: 3px; display: flex; align-items: center; justify-content: center; gap: 5px; }
+  .dev-hero .dh-state .d { width: 6px; height: 6px; border-radius: 50%; background: var(--green); }
+  .batt-bar { height: 8px; background: var(--surface-2); border-radius: 4px; overflow: hidden; flex: 1; max-width: 90px; }
+  .batt-bar .fill { height: 100%; background: var(--green); border-radius: 4px; }
+  .dev-actions { display: flex; gap: 8px; margin-top: 14px; }
+  .dev-actions button { flex: 1; padding: 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); font-family: 'IBM Plex Sans KR'; font-size: 0.8rem; font-weight: 600; cursor: pointer; }
+  .dev-actions button:active { background: var(--surface-2); }
+  .dev-actions button.danger { color: var(--red); }
+  .vol-row { padding: 14px 16px; border-bottom: 1px solid var(--line); }
+  .vol-row:last-child { border-bottom: none; }
+  .vol-row .vr-head { display: flex; justify-content: space-between; font-size: 0.82rem; font-weight: 600; margin-bottom: 10px; }
+  .vol-row .vr-head .pct { font-family: 'IBM Plex Mono'; font-size: 0.72rem; color: var(--orange-deep); font-weight: 700; }
+  .vol-slider { -webkit-appearance: none; width: 100%; height: 6px; border-radius: 3px; background: var(--surface-2); outline: none; }
+  .vol-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; border-radius: 50%; background: var(--orange-deep); cursor: pointer; box-shadow: 0 1px 4px rgba(255,77,0,0.4); }
+  .vol-slider::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; background: var(--orange-deep); cursor: pointer; border: none; }
+  .lock-note { display: flex; gap: 9px; background: var(--red-soft); border-radius: 12px; padding: 12px 14px; font-size: 0.7rem; color: #b91c1c; line-height: 1.55; margin-bottom: 16px; }
+  .faq { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.03); margin-bottom: 14px; }
+  .faq-item { border-bottom: 1px solid var(--line); }
+  .faq-item:last-child { border-bottom: none; }
+  .faq-q { display: flex; align-items: center; gap: 11px; padding: 14px 16px; cursor: pointer; user-select: none; }
+  .faq-q:active { background: var(--surface-2); }
+  .faq-q .fq-ic { font-size: 0.95rem; flex-shrink: 0; }
+  .faq-q .fq-t { flex: 1; font-size: 0.84rem; font-weight: 600; }
+  .faq-q .fq-arrow { color: var(--text-dimmer); font-size: 0.8rem; transition: transform 0.2s; }
+  .faq-item.open .fq-arrow { transform: rotate(90deg); }
+  .faq-a { display: none; padding: 0 16px 14px 43px; font-size: 0.74rem; color: var(--text-dim); line-height: 1.65; }
+  .faq-item.open .faq-a { display: block; }
+  .faq-a b { color: var(--text); }
+  .faq-a .hl2 { color: var(--orange-deep); font-weight: 700; }
+  .policy { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.03); }
+  .policy h4 { font-size: 0.82rem; font-weight: 700; margin: 14px 0 6px; }
+  .policy h4:first-child { margin-top: 0; }
+  .policy p { font-size: 0.72rem; color: var(--text-dim); line-height: 1.65; }
+  .policy .upd { font-size: 0.64rem; color: var(--text-dimmer); margin-top: 14px; text-align: right; }
+  .modal-overlay { position: absolute; inset: 0; background: rgba(21,23,28,0.5); z-index: 200; display: none; align-items: flex-end; }
+  .modal-overlay.show { display: flex; }
+  .modal { width: 100%; background: var(--surface); border-radius: 24px 24px 0 0; padding: 26px 22px 30px; text-align: center; }
+  .modal .m-ic { width: 60px; height: 60px; border-radius: 50%; background: var(--red-soft); display: flex; align-items: center; justify-content: center; font-size: 1.6rem; margin: 0 auto 14px; }
+  .modal .m-t { font-family: 'Archivo'; font-size: 1.15rem; font-weight: 800; margin-bottom: 6px; }
+  .modal .m-s { font-size: 0.76rem; color: var(--text-dim); line-height: 1.55; margin-bottom: 20px; }
+  .modal .m-s b { color: var(--red); font-weight: 700; }
+  .modal .m-btns { display: flex; gap: 10px; }
+  .modal .m-btns button { flex: 1; padding: 14px; border-radius: 14px; border: none; font-family: 'IBM Plex Sans KR'; font-size: 0.9rem; font-weight: 700; cursor: pointer; }
+  .modal .m-cancel { background: var(--surface-2); color: var(--text); }
+  .modal .m-out { background: var(--red); color: #fff; }
+  .toast { position: absolute; left: 50%; bottom: 34px; transform: translateX(-50%) translateY(20px); background: rgba(21,23,28,0.92); color: #fff; font-size: 0.74rem; font-weight: 600; padding: 10px 18px; border-radius: 100px; z-index: 300; opacity: 0; pointer-events: none; transition: opacity 0.25s, transform 0.25s; white-space: nowrap; }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* ===== TAB BAR ===== */
+  .tabbar { height: 72px; flex-shrink: 0; background: var(--surface); border-top: 1px solid var(--line); display: flex; justify-content: space-around; align-items: flex-start; padding: 12px 0 0; z-index: 50; }
+  .tab { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 0.64rem; color: var(--text-dimmer); font-weight: 500; flex: 1; cursor: pointer; background: none; border: none; }
+  .tab .ti { font-size: 1.25rem; }
+  .tab.on { color: var(--orange-deep); }
+
+  /* SOS confirm overlay */
+  .sos-overlay { position: absolute; inset: 0; background: #fff; z-index: 200; display: none; flex-direction: column; align-items: center; justify-content: center; padding: 30px 24px; text-align: center; }
+  .sos-overlay.show { display: flex; }
+  .sos-overlay .so-ic { width: 96px; height: 96px; border-radius: 50%; background: var(--red-soft); display: flex; align-items: center; justify-content: center; font-size: 3rem; margin-bottom: 20px; position: relative; }
+  .sos-overlay .so-ic::before { content: ''; position: absolute; inset: -8px; border-radius: 50%; border: 2px solid var(--red); animation: soPulse 1.8s ease-out infinite; }
+  @keyframes soPulse { 0% { transform: scale(0.85); opacity: 0.8; } 100% { transform: scale(1.4); opacity: 0; } }
+  .sos-overlay .so-t { font-family: 'Archivo'; font-size: 1.7rem; font-weight: 800; margin-bottom: 8px; }
+  .sos-overlay .so-s { font-size: 0.88rem; color: var(--text-dim); line-height: 1.5; margin-bottom: 28px; }
+  .sos-overlay .so-loc { color: var(--orange-deep); font-weight: 600; }
+  .sos-overlay .so-close { background: var(--text); color: #fff; border: none; border-radius: 14px; padding: 15px 40px; font-family: 'IBM Plex Sans KR'; font-size: 0.95rem; font-weight: 700; cursor: pointer; }
+
+  .help-text { max-width: 760px; margin: 30px auto 0; text-align: center; color: #888; font-size: 0.86rem; line-height: 1.7; }
+  .help-text strong { color: #444; }
+  .help-text .k { display: inline-block; background: #1a1a1d; color: #ff8a5c; font-family: 'IBM Plex Mono'; font-size: 0.78rem; padding: 2px 8px; border-radius: 5px; margin: 0 2px; }
+</style>
+</head>
+<body>
+
+<div class="page-head">
+  <h1>세이프메시 — 작업자 앱</h1>
+  <p>하단 바로 <span class="hl">홈 · 위치 · 동료</span> 전환. SOS는 상시 고정 — <span class="hl">1.5초 길게 누르면</span> 게이지가 차고 전송돼.<br>우측 상단 ⚙️로 설정(언어·개인정보 등). 위치 탭은 지도를 드래그·확대/축소할 수 있어.</p>
+</div>
+
+<div class="stage">
+  <div class="phone">
+    <div class="notch"></div>
+    <div class="screen">
+      <div class="statusbar"><span>9:41</span><span class="icons">●●● ⌃ 🔋</span></div>
+
+      <div class="tab-area">
+
+        <!-- ========== HOME ========== -->
+        <div class="tab-page active" id="pageHome">
+          <div class="scroll">
+            <div class="head-row">
+              <div class="greet">
+                <div class="hi">안전 작업 중</div>
+                <div class="name">이태윤 님<span class="role">취부 · 협력사</span></div>
+              </div>
+              <button class="gear" id="gearBtn">⚙</button>
+            </div>
+
+            <div class="conn-row">
+              <div class="conn-pill"><span class="cp-ic">⌚</span><div><div class="cp-label">밴드 · 워치</div><div class="cp-state"><span class="d"></span>연결됨</div></div></div>
+              <div class="conn-pill"><span class="cp-ic">📶</span><div><div class="cp-label">BLE 신호</div><div class="cp-state"><span class="d"></span>정상</div></div></div>
+            </div>
+
+            <div class="status-hero">
+              <div class="sh-top"><div class="sh-shield">🛡</div><div class="sh-label">현재 상태</div></div>
+              <div class="sh-status">안전하게 작업 중</div>
+              <div class="sh-sub">밴드·위치·신호 모두 정상 · 09:41</div>
+            </div>
+
+            <div class="mini-loc" onclick="switchTab('location')">
+              <div class="ml-header">
+                <div class="ml-ic">📍</div>
+                <div class="ml-body"><div class="ml-zone">A구역 · B블록 3층</div><div class="ml-sub">비콘 #A3-07</div></div>
+                <div class="ml-tag">BLE</div>
+              </div>
+              <div class="mini-map">
+                <div class="mm-live"><span class="d"></span>실시간</div>
+                <svg viewBox="0 0 320 130" preserveAspectRatio="xMidYMid slice">
+                  <rect x="0" y="0" width="320" height="130" fill="#fcfbf7"/>
+                  <!-- 간단한 구획 -->
+                  <g stroke="#e0dccf" stroke-width="1.5" fill="#f3f1ea">
+                    <rect x="20" y="14" width="90" height="46"/>
+                    <rect x="118" y="14" width="90" height="46"/>
+                    <rect x="216" y="14" width="84" height="46"/>
+                  </g>
+                  <!-- 복도 -->
+                  <rect x="20" y="66" width="280" height="22" fill="#e4f0f4"/>
+                  <!-- 계단 -->
+                  <rect x="150" y="68" width="34" height="18" fill="#f3f1ea" stroke="#ff8a4d" stroke-width="1.5"/>
+                  <g stroke="#ffa472" stroke-width="1"><line x1="156" y1="73" x2="178" y2="73"/><line x1="156" y1="78" x2="178" y2="78"/><line x1="156" y1="83" x2="178" y2="83"/></g>
+                  <!-- 하단 구획 -->
+                  <g stroke="#e0dccf" stroke-width="1.5" fill="#f3f1ea">
+                    <rect x="20" y="94" width="130" height="30"/>
+                    <rect x="158" y="94" width="142" height="30"/>
+                  </g>
+                  <!-- 라벨 -->
+                  <text x="65" y="42" fill="#a8a392" font-family="'IBM Plex Sans KR'" font-size="9" text-anchor="middle">A블록</text>
+                  <text x="258" y="42" fill="#a8a392" font-family="'IBM Plex Sans KR'" font-size="9" text-anchor="middle">정반</text>
+                  <text x="85" y="113" fill="#a8a392" font-family="'IBM Plex Sans KR'" font-size="9" text-anchor="middle">B블록</text>
+                  <!-- 주변 동료 (작은 파란 점) -->
+                  <circle cx="120" cy="108" r="5" fill="#3b82f6" stroke="#fff" stroke-width="1.5"/>
+                  <circle cx="180" cy="105" r="5" fill="#8b5cf6" stroke="#fff" stroke-width="1.5"/>
+                  <circle cx="70" cy="77" r="5" fill="#ec4899" stroke="#fff" stroke-width="1.5"/>
+                  <!-- 내 위치 (오렌지 펄스) -->
+                  <circle cx="95" cy="108" r="16" fill="#ff4d00" opacity="0.12"/>
+                  <circle cx="95" cy="108" r="10" fill="#ff4d00" opacity="0.2"/>
+                  <circle cx="95" cy="108" r="6" fill="#ff4d00" stroke="#fff" stroke-width="2"/>
+                </svg>
+                <div class="mm-expand">탭하면 크게 보기 ›</div>
+              </div>
+            </div>
+
+            <div class="mini-peers" onclick="switchTab('peers')">
+              <div class="mp-ic">👥</div>
+              <div class="mp-body"><div class="mp-n"><b>5명</b> 주변에 있어요</div><div class="mp-sub">반경 30m 이내 · 탭하면 목록</div></div>
+              <div class="mp-avas">
+                <div class="av" style="background:#3b82f6;">김</div>
+                <div class="av" style="background:#8b5cf6;">이</div>
+                <div class="av" style="background:#ec4899;">최</div>
+              </div>
+            </div>
+            <div style="height: 8px;"></div>
+          </div>
+
+          <!-- SOS 고정 (스크롤 X) -->
+          <div class="sos-fixed">
+            <button class="sos-btn" id="sosBtn">
+              <div class="sos-fill"></div>
+              <div class="sos-label">
+                <span class="sos-ic">🆘</span>
+                <span class="sos-txt">
+                  <span class="sos-t1">SOS — 도움 요청</span>
+                  <span class="sos-t2">길게 눌러 주변에 알리기</span>
+                </span>
+              </div>
+              <span class="sos-hint-pct" id="sosPct"></span>
+            </button>
+          </div>
+        </div>
+
+        <!-- ========== LOCATION ========== -->
+        <div class="tab-page" id="pageLocation">
+          <div class="loc-topbar">
+            <h2>내 위치 · 주변 작업자</h2>
+            <div class="lt-sub">설계도 기반 · BLE 비콘 · 드래그/확대 가능</div>
+          </div>
+          <div class="loc-map-vp" id="locVp">
+            <div class="loc-hint">손가락으로 끌어 이동, +/− 로 확대</div>
+            <div class="loc-canvas" id="locCanvas">
+              <svg viewBox="0 0 900 900">
+                <defs>
+                  <pattern id="lpgrid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M 40 0 L 0 0 0 40" fill="none" stroke="#efece2" stroke-width="1"/></pattern>
+                </defs>
+                <rect x="0" y="0" width="900" height="900" fill="#fcfbf7"/>
+                <rect x="0" y="0" width="900" height="900" fill="url(#lpgrid)"/>
+
+                <!-- 외벽 -->
+                <rect x="120" y="120" width="660" height="660" fill="#f3f1ea" stroke="#2b2b2e" stroke-width="6"/>
+
+                <!-- 구획 (블록들) -->
+                <g stroke="#2b2b2e" stroke-width="4" fill="none">
+                  <line x1="120" y1="340" x2="780" y2="340"/>
+                  <line x1="120" y1="560" x2="780" y2="560"/>
+                  <line x1="340" y1="120" x2="340" y2="340"/>
+                  <line x1="560" y1="120" x2="560" y2="340"/>
+                  <line x1="450" y1="560" x2="450" y2="780"/>
+                </g>
+                <!-- 복도 (가로 중앙) -->
+                <rect x="120" y="400" width="660" height="56" fill="#e4f0f4"/>
+                <line x1="120" y1="400" x2="780" y2="400" stroke="#bcd6de" stroke-width="1.5"/>
+                <line x1="120" y1="456" x2="780" y2="456" stroke="#bcd6de" stroke-width="1.5"/>
+                <!-- 계단 -->
+                <rect x="410" y="408" width="80" height="40" fill="#f3f1ea" stroke="#ff6a1f" stroke-width="2.5"/>
+                <g stroke="#ff8a4d" stroke-width="1.5"><line x1="420" y1="418" x2="480" y2="418"/><line x1="420" y1="428" x2="480" y2="428"/><line x1="420" y1="438" x2="480" y2="438"/></g>
+
+                <!-- 방 이름 -->
+                <g fill="#8a8578" font-family="'IBM Plex Sans KR'" font-weight="600" text-anchor="middle">
+                  <text x="230" y="235" font-size="17">A블록 1실</text>
+                  <text x="450" y="235" font-size="17">A블록 2실</text>
+                  <text x="670" y="235" font-size="17">정반</text>
+                  <text x="280" y="680" font-size="17">B블록</text>
+                  <text x="620" y="680" font-size="17">탱크</text>
+                  <text x="450" y="436" font-size="11" fill="#ff7a2a" font-weight="700">계단</text>
+                </g>
+                <text x="200" y="432" fill="#8ab0bc" font-size="12" font-weight="600" text-anchor="middle">복도</text>
+
+                <!-- 주변 작업자 마커 (파란 점) -->
+                <g>
+                  <!-- 김 12m -->
+                  <circle cx="380" cy="650" r="13" fill="#3b82f6" stroke="#fff" stroke-width="3"/>
+                  <text x="380" y="654" font-size="9" fill="#fff" font-weight="700" text-anchor="middle">김</text>
+                  <!-- 이 18m -->
+                  <circle cx="560" cy="640" r="13" fill="#8b5cf6" stroke="#fff" stroke-width="3"/>
+                  <text x="560" y="644" font-size="9" fill="#fff" font-weight="700" text-anchor="middle">이</text>
+                  <!-- 최 25m -->
+                  <circle cx="250" cy="500" r="13" fill="#ec4899" stroke="#fff" stroke-width="3"/>
+                  <text x="250" y="504" font-size="9" fill="#fff" font-weight="700" text-anchor="middle">최</text>
+                  <!-- 정 28m -->
+                  <circle cx="640" cy="490" r="13" fill="#f59e0b" stroke="#fff" stroke-width="3"/>
+                  <text x="640" y="494" font-size="9" fill="#fff" font-weight="700" text-anchor="middle">정</text>
+                  <!-- 박 30m -->
+                  <circle cx="300" cy="250" r="13" fill="#14b8a6" stroke="#fff" stroke-width="3"/>
+                  <text x="300" y="254" font-size="9" fill="#fff" font-weight="700" text-anchor="middle">박</text>
+                </g>
+
+                <!-- 내 위치 (오렌지, 펄스) -->
+                <circle cx="450" cy="620" r="40" fill="#ff4d00" opacity="0.12"/>
+                <circle cx="450" cy="620" r="26" fill="#ff4d00" opacity="0.2"/>
+                <circle cx="450" cy="620" r="15" fill="#ff4d00" stroke="#fff" stroke-width="4"/>
+                <text x="450" y="600" font-size="13" fill="#ff4d00" font-weight="800" text-anchor="middle" font-family="'IBM Plex Sans KR'">나</text>
+              </svg>
+            </div>
+
+            <div class="loc-legend">
+              <div class="ll-item"><span class="ll-dot" style="background:#ff4d00;"></span>내 위치</div>
+              <div class="ll-item"><span class="ll-dot" style="background:#3b82f6;"></span>주변 작업자</div>
+            </div>
+            <button class="loc-recenter" id="locRecenter">📍</button>
+            <div class="zoom-ctrl">
+              <button id="zoomIn">+</button>
+              <button id="zoomOut">−</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ========== PEERS ========== -->
+        <div class="tab-page" id="pagePeers">
+          <div class="peers-topbar">
+            <h2>주변 동료</h2>
+            <div class="pt-sub">반경 30m 이내 · 가까운 순 · 5명</div>
+          </div>
+          <div class="peers-list">
+            <div class="peer-card">
+              <div class="pc-ava" style="background:#3b82f6;">김<span class="cert-badge">⛑️</span></div>
+              <div class="pc-body"><div class="pc-name">김동료</div><div class="pc-role">숙련공 · 응급처치·구조 자격</div></div>
+              <div class="pc-right"><div class="pc-dist">12<small>m</small></div><div class="pc-bar"><div class="fill" style="width:90%;"></div></div></div>
+            </div>
+            <div class="peer-card">
+              <div class="pc-ava" style="background:#8b5cf6;">이<span class="cert-badge">💨</span></div>
+              <div class="pc-body"><div class="pc-name">이작업</div><div class="pc-role">취부 · 가스측정 자격</div></div>
+              <div class="pc-right"><div class="pc-dist">18<small>m</small></div><div class="pc-bar"><div class="fill" style="width:75%;"></div></div></div>
+            </div>
+            <div class="peer-card">
+              <div class="pc-ava" style="background:#ec4899;">최</div>
+              <div class="pc-body"><div class="pc-name">최작업</div><div class="pc-role">도장</div></div>
+              <div class="pc-right"><div class="pc-dist">25<small>m</small></div><div class="pc-bar"><div class="fill" style="width:55%;"></div></div></div>
+            </div>
+            <div class="peer-card">
+              <div class="pc-ava" style="background:#f59e0b;">정</div>
+              <div class="pc-body"><div class="pc-name">정작업</div><div class="pc-role">용접</div></div>
+              <div class="pc-right"><div class="pc-dist">28<small>m</small></div><div class="pc-bar"><div class="fill" style="width:42%;"></div></div></div>
+            </div>
+            <div class="peer-card">
+              <div class="pc-ava" style="background:#14b8a6;">박</div>
+              <div class="pc-body"><div class="pc-name">박작업</div><div class="pc-role">전기</div></div>
+              <div class="pc-right"><div class="pc-dist">30<small>m</small></div><div class="pc-bar"><div class="fill" style="width:33%;"></div></div></div>
+            </div>
+            <div class="peers-divider">30m 밖 (참고)</div>
+            <div class="peer-card" style="opacity:0.6;">
+              <div class="pc-ava" style="background:#94a3b8;">한</div>
+              <div class="pc-body"><div class="pc-name">한작업</div><div class="pc-role">의장</div></div>
+              <div class="pc-right"><div class="pc-dist" style="color:var(--text-dim);">42<small>m</small></div></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ========== SETTINGS ========== -->
+        <div class="tab-page" id="pageSettings">
+          <div class="set-body">
+            <div class="set-back" data-go="home">‹ 홈</div>
+            <div class="set-title">설정</div>
+
+            <div class="set-profile" data-go="pgProfile">
+              <div class="sp-ava">이태</div>
+              <div class="sp-body"><div class="sp-name">이태윤</div><div class="sp-role">취부 · 협력사 · 사번 2024-1138</div></div>
+              <div class="sp-edit">편집 ›</div>
+            </div>
+
+            <div class="set-group">
+              <div class="set-group-label">계정</div>
+              <div class="set-list">
+                <div class="set-row" data-go="pgProfile"><div class="sr-ic b">👤</div><div class="sr-txt">내 개인 정보</div><span class="sr-chev">›</span></div>
+                <div class="set-row" data-go="pgCert"><div class="sr-ic o">🦺</div><div class="sr-txt">내 역할 · 자격 수료증</div><span class="sr-val">3개 ›</span></div>
+                <div class="set-row" data-go="pgDevice"><div class="sr-ic g">⌚</div><div class="sr-txt">밴드 · 워치 연결</div><span class="sr-val">연결됨 ›</span></div>
+              </div>
+            </div>
+
+            <div class="set-group">
+              <div class="set-group-label">앱 설정</div>
+              <div class="set-list">
+                <div class="set-row" data-go="pgLang"><div class="sr-ic b">🌐</div><div class="sr-txt">언어 (Language)</div><span class="sr-val" id="langVal">한국어 ›</span></div>
+                <div class="set-row" data-go="pgNoti"><div class="sr-ic a">🔔</div><div class="sr-txt">알림</div><span class="sr-val">켜짐 ›</span></div>
+                <div class="set-row" data-go="pgSound"><div class="sr-ic gray">📳</div><div class="sr-txt">진동 · 소리</div><span class="sr-chev">›</span></div>
+                <div class="set-row" data-go="pgBatt"><div class="sr-ic gray">🔋</div><div class="sr-txt">배터리 최적화 예외</div><span class="sr-val">허용됨 ›</span></div>
+              </div>
+            </div>
+
+            <div class="set-group">
+              <div class="set-group-label">정보 · 지원</div>
+              <div class="set-list">
+                <div class="set-row" data-go="pgHelp"><div class="sr-ic gray">🛟</div><div class="sr-txt">도움말 · 사용 안내</div><span class="sr-chev">›</span></div>
+                <div class="set-row" data-go="pgPolicy"><div class="sr-ic gray">📄</div><div class="sr-txt">개인정보 처리방침</div><span class="sr-chev">›</span></div>
+                <div class="set-row" id="logoutBtn"><div class="sr-ic gray">🚪</div><div class="sr-txt" style="color:var(--red);">로그아웃</div><span class="sr-chev">›</span></div>
+              </div>
+            </div>
+            <div class="set-version">세이프메시 v0.1.0 · GRAVITY 2026</div>
+          </div>
+        </div>
+
+        <!-- ===== 설정 > 내 개인 정보 ===== -->
+        <div class="tab-page" id="pgProfile">
+          <div class="set-body">
+            <div class="set-back" data-go="settings">‹ 설정</div>
+            <div class="set-title">내 개인 정보<span class="sub">구조 상황에서 동료·관리자에게 표시되는 정보예요</span></div>
+            <div class="set-group-label">기본 정보</div>
+            <div class="info-card">
+              <div class="info-row"><span class="ir-k">이름</span><span class="ir-v">이태윤</span></div>
+              <div class="info-row"><span class="ir-k">사번</span><span class="ir-v mono">2024-1138</span></div>
+              <div class="info-row"><span class="ir-k">소속</span><span class="ir-v">협력사 · ○○중공업 A야드</span></div>
+              <div class="info-row"><span class="ir-k">직종</span><span class="ir-v">취부</span></div>
+              <div class="info-row"><span class="ir-k">연락처</span><span class="ir-v mono">010-1234-5678</span></div>
+            </div>
+            <div class="set-group-label">구조 시 공유 정보</div>
+            <div class="info-card">
+              <div class="info-row"><span class="ir-k">혈액형</span><span class="ir-v">A형 (RH+)</span></div>
+              <div class="info-row"><span class="ir-k">특이사항</span><span class="ir-v">없음</span></div>
+              <div class="info-row"><span class="ir-k">비상 연락처</span><span class="ir-v mono">010-9876-5432 (배우자)</span></div>
+            </div>
+            <div class="info-note">혈액형·특이사항·비상 연락처는 <b>SOS 발생 시에만</b> 구조에 나서는 동료와 관리자에게 표시돼요. 평상시에는 누구에게도 공개되지 않아요.</div>
+            <div class="set-list">
+              <div class="set-row" id="editInfoBtn"><div class="sr-ic o">✏️</div><div class="sr-txt">정보 수정 요청<small>인사 정보는 관리자 승인 후 반영돼요</small></div><span class="sr-chev">›</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ===== 설정 > 역할·자격 ===== -->
+        <div class="tab-page" id="pgCert">
+          <div class="set-body">
+            <div class="set-back" data-go="settings">‹ 설정</div>
+            <div class="set-title">내 역할 · 자격 수료증<span class="sub">사고 발생 시 자동 역할 배정에 사용돼요</span></div>
+            <div class="cert-role-note">💡 자격 정보는 <b>주변 동료 호출 시 역할 배정 기준</b>이 돼요. 예: 응급처치 자격 보유자는 ‘응급처치’, 미보유자는 ‘현장 확인·관리자 연락’ 역할이 배정돼요.</div>
+            <div class="cert-card">
+              <div class="cc-top"><div class="cc-ic" style="background:var(--green-soft);">⛑️</div><div class="cc-name">응급처치 교육 이수</div><span class="badge g">유효</span></div>
+              <div class="cc-meta"><span>대한적십자사</span><span>유효기간 2027.03.14</span></div>
+            </div>
+            <div class="cert-card">
+              <div class="cc-top"><div class="cc-ic" style="background:var(--blue-soft);">🕳️</div><div class="cc-name">밀폐공간 작업 특별교육</div><span class="badge g">유효</span></div>
+              <div class="cc-meta"><span>안전보건공단</span><span>유효기간 2026.11.02</span></div>
+            </div>
+            <div class="cert-card">
+              <div class="cc-top"><div class="cc-ic" style="background:var(--amber-soft);">🪜</div><div class="cc-name">고소작업 특별교육</div><span class="badge a">90일 내 만료</span></div>
+              <div class="cc-meta"><span>사내 안전교육팀</span><span>유효기간 2026.09.18</span></div>
+            </div>
+            <div class="info-note">만료가 가까워지면 알림으로 알려드려요. 새 수료증은 <b>관리자에게 제출</b>하면 등록돼요.</div>
+          </div>
+        </div>
+
+        <!-- ===== 설정 > 밴드·워치 ===== -->
+        <div class="tab-page" id="pgDevice">
+          <div class="set-body">
+            <div class="set-back" data-go="settings">‹ 설정</div>
+            <div class="set-title">밴드 · 워치 연결</div>
+            <div class="dev-hero">
+              <div class="dh-ic">⌚</div>
+              <div class="dh-name">SafetyMesh Band S1</div>
+              <div class="dh-state"><span class="d"></span>연결됨 · 착용 감지 정상</div>
+              <div class="dev-actions">
+                <button id="devSync">🔄 다시 연결</button>
+                <button class="danger" id="devUnpair">연결 해제</button>
+              </div>
+            </div>
+            <div class="set-group-label">기기 상태</div>
+            <div class="info-card">
+              <div class="info-row"><span class="ir-k">배터리</span><div style="display:flex;align-items:center;gap:8px;"><div class="batt-bar"><div class="fill" style="width:82%;"></div></div><span class="ir-v mono">82%</span></div></div>
+              <div class="info-row"><span class="ir-k">BLE 신호</span><span class="ir-v" style="color:var(--green);">정상 (-58 dBm)</span></div>
+              <div class="info-row"><span class="ir-k">마지막 동기화</span><span class="ir-v mono">방금 전</span></div>
+              <div class="info-row"><span class="ir-k">펌웨어</span><span class="ir-v mono">v1.2.4 <span class="badge g">최신</span></span></div>
+            </div>
+            <div class="set-group-label">감지 기능</div>
+            <div class="set-list">
+              <div class="set-row" style="cursor:default;"><div class="sr-ic o">🚨</div><div class="sr-txt">추락 · 쓰러짐 자동 감지<small>감지 시 40초 응답 타이머가 시작돼요</small></div><div class="toggle on orange" data-toggle></div></div>
+              <div class="set-row" style="cursor:default;"><div class="sr-ic g">❤️</div><div class="sr-txt">착용 감지<small>미착용 상태가 지속되면 알려드려요</small></div><div class="toggle on" data-toggle></div></div>
+            </div>
+            <div class="info-note" style="margin-top:10px;">⚠️ 자동 감지를 끄면 <b>수동 SOS만 사용</b>할 수 있어요. 현장 정책에 따라 관리자에게 알림이 갈 수 있어요.</div>
+          </div>
+        </div>
+
+        <!-- ===== 설정 > 언어 ===== -->
+        <div class="tab-page" id="pgLang">
+          <div class="set-body">
+            <div class="set-back" data-go="settings">‹ 설정</div>
+            <div class="set-title">언어 (Language)<span class="sub">긴급 알림·안내 음성도 선택한 언어로 나가요</span></div>
+            <div class="set-list" id="langList">
+              <div class="set-row radio-row selected" data-lang="한국어"><div class="sr-txt">한국어</div><div class="rr-check"></div></div>
+              <div class="set-row radio-row" data-lang="English"><div class="sr-txt">English<small>영어</small></div><div class="rr-check"></div></div>
+              <div class="set-row radio-row" data-lang="Tiếng Việt"><div class="sr-txt">Tiếng Việt<small>베트남어</small></div><div class="rr-check"></div></div>
+              <div class="set-row radio-row" data-lang="中文"><div class="sr-txt">中文<small>중국어</small></div><div class="rr-check"></div></div>
+              <div class="set-row radio-row" data-lang="ภาษาไทย"><div class="sr-txt">ภาษาไทย<small>태국어</small></div><div class="rr-check"></div></div>
+              <div class="set-row radio-row" data-lang="Bahasa Indonesia"><div class="sr-txt">Bahasa Indonesia<small>인도네시아어</small></div><div class="rr-check"></div></div>
+            </div>
+            <div class="info-note" style="margin-top:12px;">🌏 외국인 동료가 많은 현장을 위해 <b>SOS·대피 안내는 모든 언어에서 동일한 아이콘·진동 패턴</b>을 사용해요.</div>
+          </div>
+        </div>
+
+        <!-- ===== 설정 > 알림 ===== -->
+        <div class="tab-page" id="pgNoti">
+          <div class="set-body">
+            <div class="set-back" data-go="settings">‹ 설정</div>
+            <div class="set-title">알림</div>
+            <div class="lock-note">🔒 <span><b>긴급 알림(사고 감지·SOS 호출)은 끌 수 없어요.</b> 나와 동료의 생명과 직결되는 알림이라 항상 켜져 있어요.</span></div>
+            <div class="set-group-label">긴급 (항상 켜짐)</div>
+            <div class="set-list">
+              <div class="set-row" style="cursor:default;"><div class="sr-ic" style="background:var(--red-soft);">🚨</div><div class="sr-txt">사고 감지 · 40초 타이머<small>내 밴드가 사고를 감지했을 때</small></div><div class="toggle on" style="opacity:0.45;pointer-events:none;"></div></div>
+              <div class="set-row" style="cursor:default;"><div class="sr-ic" style="background:var(--red-soft);">🆘</div><div class="sr-txt">주변 동료 SOS 호출<small>반경 30m(미응답 시 50m) 호출</small></div><div class="toggle on" style="opacity:0.45;pointer-events:none;"></div></div>
+              <div class="set-row" style="cursor:default;"><div class="sr-ic" style="background:var(--red-soft);">🦺</div><div class="sr-txt">구조 역할 배정<small>워치로 내 역할이 전달돼요</small></div><div class="toggle on" style="opacity:0.45;pointer-events:none;"></div></div>
+            </div>
+            <div class="set-group-label" style="margin-top:18px;">일반</div>
+            <div class="set-list">
+              <div class="set-row" style="cursor:default;"><div class="sr-ic a">📢</div><div class="sr-txt">현장 공지사항</div><div class="toggle on" data-toggle></div></div>
+              <div class="set-row" style="cursor:default;"><div class="sr-ic b">🎓</div><div class="sr-txt">자격 · 교육 만료 예정</div><div class="toggle on" data-toggle></div></div>
+              <div class="set-row" style="cursor:default;"><div class="sr-ic g">⌚</div><div class="sr-txt">기기 배터리 부족</div><div class="toggle on" data-toggle></div></div>
+              <div class="set-row" style="cursor:default;"><div class="sr-ic gray">📊</div><div class="sr-txt">주간 안전 리포트</div><div class="toggle" data-toggle></div></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ===== 설정 > 진동·소리 ===== -->
+        <div class="tab-page" id="pgSound">
+          <div class="set-body">
+            <div class="set-back" data-go="settings">‹ 설정</div>
+            <div class="set-title">진동 · 소리</div>
+            <div class="lock-note">🔒 <span><b>긴급 알림은 무음·방해금지 모드를 무시</b>하고 최대 음량·진동으로 울려요. 소음이 큰 현장 특성을 고려한 설계예요.</span></div>
+            <div class="set-group-label">음량</div>
+            <div class="info-card">
+              <div class="vol-row">
+                <div class="vr-head"><span>긴급 알림 음량</span><span class="pct" id="volEmg">100%</span></div>
+                <input type="range" class="vol-slider" min="70" max="100" value="100" id="sliderEmg">
+                <div class="info-note" style="margin:8px 0 0;">최소 70% 아래로는 낮출 수 없어요.</div>
+              </div>
+              <div class="vol-row">
+                <div class="vr-head"><span>일반 알림 음량</span><span class="pct" id="volNor">60%</span></div>
+                <input type="range" class="vol-slider" min="0" max="100" value="60" id="sliderNor">
+              </div>
+            </div>
+            <div class="set-group-label">진동</div>
+            <div class="set-list">
+              <div class="set-row" style="cursor:default;"><div class="sr-ic o">📳</div><div class="sr-txt">긴급 시 워치 강한 진동<small>장갑 착용 중에도 느껴지는 패턴</small></div><div class="toggle on orange" style="opacity:0.45;pointer-events:none;"></div></div>
+              <div class="set-row" style="cursor:default;"><div class="sr-ic gray">📱</div><div class="sr-txt">일반 알림 진동</div><div class="toggle on" data-toggle></div></div>
+              <div class="set-row" id="vibTest"><div class="sr-ic b">▶️</div><div class="sr-txt">진동 패턴 테스트</div><span class="sr-chev">›</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ===== 설정 > 배터리 ===== -->
+        <div class="tab-page" id="pgBatt">
+          <div class="set-body">
+            <div class="set-back" data-go="settings">‹ 설정</div>
+            <div class="set-title">배터리 최적화 예외</div>
+            <div class="dev-hero">
+              <div class="dh-ic" style="background:var(--green-soft);">🔋</div>
+              <div class="dh-name">백그라운드 실행 허용됨</div>
+              <div class="dh-state"><span class="d"></span>BLE 스캔이 항상 유지돼요</div>
+            </div>
+            <div class="set-group-label">왜 필요한가요?</div>
+            <div class="policy" style="margin-bottom:14px;">
+              <p>세이프메시는 화면이 꺼져 있어도 <b style="color:var(--text);">비콘 신호를 계속 수신</b>해야 정확한 위치를 유지하고, 밴드의 사고 감지 신호를 놓치지 않아요.</p>
+              <p style="margin-top:8px;">배터리 최적화가 켜지면 시스템이 백그라운드 BLE 스캔을 중단시킬 수 있어, 사고 시 <b style="color:var(--red);">알림이 지연되거나 위치가 갱신되지 않을 수 있어요.</b></p>
+            </div>
+            <div class="set-group-label">상태 점검</div>
+            <div class="info-card">
+              <div class="info-row"><span class="ir-k">배터리 최적화 예외</span><span class="badge g">허용됨</span></div>
+              <div class="info-row"><span class="ir-k">백그라운드 BLE 스캔</span><span class="badge g">동작 중</span></div>
+              <div class="info-row"><span class="ir-k">알림 권한</span><span class="badge g">허용됨</span></div>
+              <div class="info-row"><span class="ir-k">근처 기기 권한</span><span class="badge g">허용됨</span></div>
+            </div>
+            <div class="set-list">
+              <div class="set-row" id="battRecheck"><div class="sr-ic g">✅</div><div class="sr-txt">권한 다시 점검하기</div><span class="sr-chev">›</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ===== 설정 > 도움말 ===== -->
+        <div class="tab-page" id="pgHelp">
+          <div class="set-body">
+            <div class="set-back" data-go="settings">‹ 설정</div>
+            <div class="set-title">도움말 · 사용 안내</div>
+            <div class="faq">
+              <div class="faq-item open">
+                <div class="faq-q"><span class="fq-ic">🆘</span><span class="fq-t">SOS는 어떻게 보내나요?</span><span class="fq-arrow">›</span></div>
+                <div class="faq-a">홈 하단의 SOS 버튼을 <span class="hl2">1.5초 길게 누르면</span> 게이지가 차오르며 전송돼요. 실수로 스치는 것을 막기 위한 방식이에요. 워치에서도 측면 버튼을 길게 눌러 보낼 수 있어요.</div>
+              </div>
+              <div class="faq-item">
+                <div class="faq-q"><span class="fq-ic">⏱️</span><span class="fq-t">40초 타이머가 뭔가요?</span><span class="fq-arrow">›</span></div>
+                <div class="faq-a">밴드가 추락·쓰러짐을 감지하면 <span class="hl2">40초 응답 타이머</span>가 시작돼요. 의식이 있고 괜찮다면 <b>40초 안에 취소</b>하면 오작동으로 처리되고, 응답이 없으면 자동으로 주변 동료에게 호출이 나가요.</div>
+              </div>
+              <div class="faq-item">
+                <div class="faq-q"><span class="fq-ic">📡</span><span class="fq-t">동료 호출은 어디까지 가나요?</span><span class="fq-arrow">›</span></div>
+                <div class="faq-a">먼저 <span class="hl2">반경 30m 이내</span> 동료에게 워치 알림이 가요. 30m 안에 응답자가 없으면 <span class="hl2">자동으로 50m로 확대</span>돼요. 동시에 관리자에게도 상황이 전달돼요.</div>
+              </div>
+              <div class="faq-item">
+                <div class="faq-q"><span class="fq-ic">🦺</span><span class="fq-t">역할 배정은 어떻게 되나요?</span><span class="fq-arrow">›</span></div>
+                <div class="faq-a">호출을 받은 동료의 <b>자격 정보</b>에 따라 워치로 역할이 배정돼요. 응급처치 자격자는 응급처치, 나머지는 현장 확인·2차 사고 방지·관리자 연락 등을 맡아요.</div>
+              </div>
+              <div class="faq-item">
+                <div class="faq-q"><span class="fq-ic">📍</span><span class="fq-t">GPS 없이 위치를 어떻게 아나요?</span><span class="fq-arrow">›</span></div>
+                <div class="faq-a">현장 곳곳에 설치된 <span class="hl2">BLE 비콘</span> 신호로 실내 위치를 파악해요. 철판으로 둘러싸인 선체 내부·지하처럼 GPS가 안 잡히는 곳에서도 "A구역 B블록 3층"처럼 구역 단위로 위치가 표시돼요.</div>
+              </div>
+              <div class="faq-item">
+                <div class="faq-q"><span class="fq-ic">🔕</span><span class="fq-t">오작동이 잦으면 어떡하죠?</span><span class="fq-arrow">›</span></div>
+                <div class="faq-a">40초 안에 취소하면 호출이 나가지 않으니 안심하세요. 특정 작업(해머링 등)에서 오감지가 반복되면 관리자에게 알려주세요. 감지 민감도를 작업 유형에 맞게 조정할 수 있어요.</div>
+              </div>
+            </div>
+            <div class="set-list">
+              <div class="set-row" id="contactBtn"><div class="sr-ic b">💬</div><div class="sr-txt">현장 안전관리자에게 문의</div><span class="sr-chev">›</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ===== 설정 > 개인정보 처리방침 ===== -->
+        <div class="tab-page" id="pgPolicy">
+          <div class="set-body">
+            <div class="set-back" data-go="settings">‹ 설정</div>
+            <div class="set-title">개인정보 처리방침</div>
+            <div class="policy">
+              <h4>1. 수집하는 정보</h4>
+              <p>이름·사번·소속·직종·연락처, 자격 정보, 기기(밴드·워치) 식별자, 비콘 기반 실내 위치, 사고 감지·SOS·응답 기록을 수집해요.</p>
+              <h4>2. 위치 정보의 이용</h4>
+              <p>위치는 사업장 내 BLE 비콘 신호로만 산출되며, 사업장 밖에서는 수집되지 않아요. 위치 기록은 안전관리 및 사고 대응 목적에 한해 이용돼요.</p>
+              <h4>3. 민감정보(혈액형 등)</h4>
+              <p>구조 시 공유 정보(혈액형·특이사항·비상 연락처)는 본인이 직접 입력한 경우에만 저장되며, SOS 발생 시 구조 참여자와 관리자에게만 표시돼요.</p>
+              <h4>4. 보관 및 파기</h4>
+              <p>일상 위치 기록은 일정 기간 후 자동 파기되며, 사고 관련 기록은 관계 법령이 정한 기간 동안 위·변조 방지 처리되어 보관돼요.</p>
+              <h4>5. 제3자 제공</h4>
+              <p>법령에 따른 요청(수사기관·재해조사 등)을 제외하고 외부에 제공하지 않아요.</p>
+              <h4>6. 열람·정정 요청</h4>
+              <p>본인 정보의 열람·정정·삭제는 현장 안전관리자 또는 앱 내 문의를 통해 요청할 수 있어요.</p>
+              <div class="upd">시행일 2026. 01. 01 · v1.0</div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- TAB BAR (홈/위치/동료) -->
+      <div class="tabbar" id="tabbar">
+        <button class="tab on" data-tab="home"><span class="ti">⌂</span>홈</button>
+        <button class="tab" data-tab="location"><span class="ti">📍</span>위치</button>
+        <button class="tab" data-tab="peers"><span class="ti">👥</span>동료</button>
+      </div>
+
+      <!-- SOS overlay -->
+      <div class="sos-overlay" id="sosOverlay">
+        <div class="so-ic">🆘</div>
+        <div class="so-t">도움이 가고 있어요</div>
+        <div class="so-s">주변 동료와 관리자에게 알림을 보냈어요.<br><span class="so-loc">📍 A구역 B블록 3층</span></div>
+        <button class="so-close" id="sosClose">홈으로 돌아가기</button>
+      </div>
+
+      <!-- 로그아웃 확인 -->
+      <div class="modal-overlay" id="logoutOverlay">
+        <div class="modal">
+          <div class="m-ic">🚪</div>
+          <div class="m-t">로그아웃할까요?</div>
+          <div class="m-s">로그아웃하면 <b>사고 자동 감지와 위치 보호가 중단</b>돼요.<br>작업 중에는 로그아웃하지 않는 것을 권장해요.</div>
+          <div class="m-btns">
+            <button class="m-cancel" id="logoutCancel">취소</button>
+            <button class="m-out" id="logoutOk">로그아웃</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="toast" id="toastEl"></div>
+
+    </div>
+  </div>
+</div>
+
+<div class="help-text">
+  <strong>SOS</strong>는 홈 하단에 상시 고정(스크롤해도 안 사라짐). <span class="k">1.5초 길게</span> 누르면 게이지가 차오르고 전송돼.<br>
+  하단 바는 <strong>홈·위치·동료</strong> 3개. 설정은 우측 상단 ⚙️로 들어가. 위치 탭 지도는 <strong>드래그·확대/축소</strong> 가능.
+</div>
+
+<script>
+  // ===== 탭 + 설정 서브페이지 전환 =====
+  const pages = {
+    home: document.getElementById('pageHome'),
+    location: document.getElementById('pageLocation'),
+    peers: document.getElementById('pagePeers'),
+    settings: document.getElementById('pageSettings'),
+    pgProfile: document.getElementById('pgProfile'),
+    pgCert: document.getElementById('pgCert'),
+    pgDevice: document.getElementById('pgDevice'),
+    pgLang: document.getElementById('pgLang'),
+    pgNoti: document.getElementById('pgNoti'),
+    pgSound: document.getElementById('pgSound'),
+    pgBatt: document.getElementById('pgBatt'),
+    pgHelp: document.getElementById('pgHelp'),
+    pgPolicy: document.getElementById('pgPolicy'),
+  };
+  const MAIN_TABS = ['home','location','peers'];
+  const tabbar = document.getElementById('tabbar');
+  const tabs = tabbar.querySelectorAll('.tab');
+
+  function switchTab(name){
+    if (!pages[name]) return;
+    for (const k in pages) pages[k].classList.toggle('active', k===name);
+    tabs.forEach(t => t.classList.toggle('on', t.dataset.tab===name));
+    // 설정 및 설정 상세 화면에서는 탭바 숨김
+    tabbar.style.display = MAIN_TABS.includes(name) ? 'flex' : 'none';
+    const body = pages[name].querySelector('.set-body');
+    if (body) body.scrollTop = 0;
+    if (name==='location') setTimeout(initLocView, 30);
+  }
+  tabs.forEach(t => t.addEventListener('click', ()=>switchTab(t.dataset.tab)));
+  document.getElementById('gearBtn').addEventListener('click', ()=>switchTab('settings'));
+  // data-go 속성으로 모든 설정 행/뒤로가기 네비게이션 처리
+  document.querySelectorAll('[data-go]').forEach(el => {
+    el.addEventListener('click', ()=>switchTab(el.dataset.go));
+  });
+
+  // ===== 토스트 =====
+  const toastEl = document.getElementById('toastEl');
+  let toastTimer = null;
+  function showToast(msg){
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(()=>toastEl.classList.remove('show'), 1800);
+  }
+
+  // ===== 설정: 토글 =====
+  document.querySelectorAll('[data-toggle]').forEach(t => {
+    t.addEventListener('click', e => {
+      e.stopPropagation();
+      t.classList.toggle('on');
+      showToast(t.classList.contains('on') ? '켜졌어요' : '꺼졌어요');
+    });
+  });
+
+  // ===== 설정: 언어 선택 =====
+  const langList = document.getElementById('langList');
+  const langVal = document.getElementById('langVal');
+  langList.querySelectorAll('.radio-row').forEach(row => {
+    row.addEventListener('click', () => {
+      langList.querySelectorAll('.radio-row').forEach(r => r.classList.remove('selected'));
+      row.classList.add('selected');
+      langVal.textContent = row.dataset.lang + ' ›';
+      showToast(row.dataset.lang + '(으)로 변경됐어요');
+    });
+  });
+
+  // ===== 설정: 음량 슬라이더 =====
+  const sliderEmg = document.getElementById('sliderEmg');
+  const sliderNor = document.getElementById('sliderNor');
+  sliderEmg.addEventListener('input', ()=>document.getElementById('volEmg').textContent = sliderEmg.value + '%');
+  sliderNor.addEventListener('input', ()=>document.getElementById('volNor').textContent = sliderNor.value + '%');
+
+  // ===== 설정: 도움말 아코디언 =====
+  document.querySelectorAll('.faq-q').forEach(q => {
+    q.addEventListener('click', ()=>q.parentElement.classList.toggle('open'));
+  });
+
+  // ===== 설정: 로그아웃 =====
+  const logoutOverlay = document.getElementById('logoutOverlay');
+  document.getElementById('logoutBtn').addEventListener('click', ()=>logoutOverlay.classList.add('show'));
+  document.getElementById('logoutCancel').addEventListener('click', ()=>logoutOverlay.classList.remove('show'));
+  document.getElementById('logoutOk').addEventListener('click', ()=>{
+    logoutOverlay.classList.remove('show');
+    switchTab('home');
+    showToast('로그아웃됐어요 (시연용)');
+  });
+
+  // ===== 설정: 기타 액션 =====
+  document.getElementById('devSync').addEventListener('click', ()=>showToast('🔄 밴드와 다시 연결됐어요'));
+  document.getElementById('devUnpair').addEventListener('click', ()=>showToast('현장 정책상 관리자 승인이 필요해요'));
+  document.getElementById('editInfoBtn').addEventListener('click', ()=>showToast('수정 요청이 관리자에게 전달됐어요'));
+  document.getElementById('vibTest').addEventListener('click', ()=>{
+    showToast('📳 지-직 · 지-직 · 지지직!');
+    if (navigator.vibrate) navigator.vibrate([200,100,200,100,400]);
+  });
+  document.getElementById('battRecheck').addEventListener('click', ()=>showToast('✅ 모든 권한이 정상이에요'));
+  document.getElementById('contactBtn').addEventListener('click', ()=>showToast('문의 채널로 연결돼요 (시연용)'));
+
+  // ===== SOS 길게 누르기 + 게이지 =====
+  const sosBtn = document.getElementById('sosBtn');
+  const sosPct = document.getElementById('sosPct');
+  const sosOverlay = document.getElementById('sosOverlay');
+  let holdTimer=null, holdRAF=null, holdStart=0;
+  const HOLD_MS = 1500;
+
+  function startHold(){
+    sosBtn.classList.add('holding');
+    holdStart = performance.now();
+    function tick(now){
+      const pct = Math.min((now-holdStart)/HOLD_MS, 1);
+      sosPct.textContent = Math.round(pct*100) + '%';
+      if (pct < 1) holdRAF = requestAnimationFrame(tick);
+    }
+    holdRAF = requestAnimationFrame(tick);
+    holdTimer = setTimeout(()=>{ triggerSOS(); }, HOLD_MS);
+  }
+  function cancelHold(){
+    sosBtn.classList.remove('holding');
+    sosPct.textContent='';
+    if (holdTimer){ clearTimeout(holdTimer); holdTimer=null; }
+    if (holdRAF){ cancelAnimationFrame(holdRAF); holdRAF=null; }
+  }
+  function triggerSOS(){
+    cancelHold();
+    sosOverlay.classList.add('show');
+  }
+  sosBtn.addEventListener('mousedown', startHold);
+  sosBtn.addEventListener('touchstart', e=>{ e.preventDefault(); startHold(); });
+  sosBtn.addEventListener('mouseup', cancelHold);
+  sosBtn.addEventListener('mouseleave', cancelHold);
+  sosBtn.addEventListener('touchend', cancelHold);
+  document.getElementById('sosClose').addEventListener('click', ()=>sosOverlay.classList.remove('show'));
+
+  // ===== 위치 지도: 드래그 + 확대/축소 =====
+  const locVp = document.getElementById('locVp');
+  const locCanvas = document.getElementById('locCanvas');
+  let scale=0.5, tx=0, ty=0, dragging=false, lastX=0, lastY=0;
+
+  function applyTransform(){
+    locCanvas.style.transform = `translate(${tx}px, ${ty}px) scale(${scale})`;
+  }
+  function initLocView(){
+    const w = locVp.clientWidth || 348, h = locVp.clientHeight || 500;
+    // 내 위치(450,620)를 중앙쯤 + 적당한 확대
+    scale = Math.min(w, h) / 900 * 1.25;
+    tx = w/2 - 450*scale;
+    ty = h/2 - 620*scale;
+    applyTransform();
+  }
+  function clampScale(s){ return Math.max(0.3, Math.min(2.2, s)); }
+  function zoomAt(cx, cy, factor){
+    const ns = clampScale(scale*factor);
+    // 줌 중심 유지
+    tx = cx - (cx - tx) * (ns/scale);
+    ty = cy - (cy - ty) * (ns/scale);
+    scale = ns; applyTransform();
+  }
+  document.getElementById('zoomIn').addEventListener('click', ()=>{ const r=locVp.getBoundingClientRect(); zoomAt(r.width/2, r.height/2, 1.3); });
+  document.getElementById('zoomOut').addEventListener('click', ()=>{ const r=locVp.getBoundingClientRect(); zoomAt(r.width/2, r.height/2, 1/1.3); });
+  document.getElementById('locRecenter').addEventListener('click', initLocView);
+
+  // drag (mouse)
+  locCanvas.addEventListener('mousedown', e=>{ dragging=true; lastX=e.clientX; lastY=e.clientY; });
+  window.addEventListener('mousemove', e=>{ if(!dragging)return; tx+=e.clientX-lastX; ty+=e.clientY-lastY; lastX=e.clientX; lastY=e.clientY; applyTransform(); });
+  window.addEventListener('mouseup', ()=>dragging=false);
+  // drag (touch) + pinch
+  let pinchDist=0;
+  locCanvas.addEventListener('touchstart', e=>{
+    if(e.touches.length===1){ dragging=true; lastX=e.touches[0].clientX; lastY=e.touches[0].clientY; }
+    else if(e.touches.length===2){ dragging=false; pinchDist=Math.hypot(e.touches[0].clientX-e.touches[1].clientX, e.touches[0].clientY-e.touches[1].clientY); }
+  }, {passive:false});
+  locCanvas.addEventListener('touchmove', e=>{
+    e.preventDefault();
+    if(e.touches.length===1 && dragging){ tx+=e.touches[0].clientX-lastX; ty+=e.touches[0].clientY-lastY; lastX=e.touches[0].clientX; lastY=e.touches[0].clientY; applyTransform(); }
+    else if(e.touches.length===2){
+      const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX, e.touches[0].clientY-e.touches[1].clientY);
+      if(pinchDist){ const r=locVp.getBoundingClientRect(); const cx=(e.touches[0].clientX+e.touches[1].clientX)/2-r.left; const cy=(e.touches[0].clientY+e.touches[1].clientY)/2-r.top; zoomAt(cx, cy, d/pinchDist); }
+      pinchDist=d;
+    }
+  }, {passive:false});
+  locCanvas.addEventListener('touchend', ()=>{ dragging=false; pinchDist=0; });
+  // wheel zoom (desktop)
+  locVp.addEventListener('wheel', e=>{ e.preventDefault(); const r=locVp.getBoundingClientRect(); zoomAt(e.clientX-r.left, e.clientY-r.top, e.deltaY<0?1.12:1/1.12); }, {passive:false});
+</script>
+
+</body>
+</html>
